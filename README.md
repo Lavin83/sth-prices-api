@@ -238,3 +238,8 @@ Si encuentras problemas:
 - `MAESTRO_URL` (variable de entorno): CSV de la hoja "STH Precios - Maestro" (Google Sheets) que se llena a mano. Columnas Fecha (dd/mm/aaaa), Oro AM, Oro PM, Plata; el promedio AM/PM se ignora.
 - Papel de respaldo: rellena huecos y corrige a SGM, Westmetall y SD Bullion (`rellenado_con_maestro`, `corregido_con_maestro`, en notas). No cambia la referencia ni los valores verificados; si los contradice, alerta `maestro_no_coincide` para revisar la captura.
 - La referencia y el maestro aportan su precisión (plata a 3 decimales) aunque la cifra coincida dentro de tolerancia con SGM.
+
+## v4.4.1 / servidor local como principal
+
+- `MAESTRO_PATH` (variable de entorno): ruta a un CSV local del maestro con el mismo formato que `MAESTRO_URL`. Tiene prioridad sobre la URL. Sirve para la copia que corre en la Mac, que exporta el maestro de su base local.
+- Arranque directo (`python3 sth_prices_server.py`): host, puerto y debug salen de `STH_HOST` (default `127.0.0.1`), `STH_PORT` (default `8080`) y `STH_DEBUG` (apagado por default). Antes era `0.0.0.0` con debug encendido. Render no cambia: arranca con gunicorn.

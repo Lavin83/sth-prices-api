@@ -950,18 +950,24 @@ def _fecha_maestro(texto):
 
 
 def cargar_maestro():
-    """Devuelve {fecha: {'oro_am','oro_pm','plata'}} desde MAESTRO_URL (CSV), o {}."""
+    """Devuelve {fecha: {'oro_am','oro_pm','plata'}} desde MAESTRO_PATH o MAESTRO_URL (CSV), o {}."""
     import csv
     import io
     url = os.environ.get('MAESTRO_URL')
-    if not url:
+    ruta = os.environ.get('MAESTRO_PATH')  # CSV local (p. ej. exportado en la Mac)
+    if not url and not ruta:
         return {}
     if _maestro_cache['datos'] is not None and time.time() - _maestro_cache['t'] < MAESTRO_TTL:
         return _maestro_cache['datos']
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=30)
-        resp.raise_for_status()
-        filas = list(csv.reader(io.StringIO(resp.content.decode('utf-8-sig'))))
+        if ruta:
+            with open(os.path.expanduser(ruta), 'rb') as fh:
+                contenido = fh.read()
+        else:
+            resp = requests.get(url, headers=HEADERS, timeout=30)
+            resp.raise_for_status()
+            contenido = resp.content
+        filas = list(csv.reader(io.StringIO(contenido.decode('utf-8-sig'))))
         enc = [c.strip().lower() for c in filas[0]]
         cols = {}
         for i, nombre in enumerate(enc):
@@ -1094,7 +1100,7 @@ def index():
     return jsonify({
         'status': 'ok',
         'message': 'STH Prices API',
-        'version': '4.4.0',
+        'version': '4.4.1',
         'endpoints': {
             '/': 'GET - Este mensaje',
             '/diag': 'GET - Estatus de conectividad a cada fuente de precios',
@@ -1315,12 +1321,16 @@ def generate_excel():
 
 if __name__ == '__main__':
     print("=" * 50)
-    print("STH Prices API Server v4.4.0")
+    print("STH Prices API Server v4.4.1")
     print("=" * 50)
-    print("Puerto: 8080")
-    print("URL: http://localhost:8080")
+    print(f"Puerto: {os.environ.get('STH_PORT', '8080')}")
     print("=" * 50)
     print("CORREGIDO: Lee spans en lugar de tablas")
     print("=" * 50)
     
-    app.run(host='0.0.0.0', port=8080, debug=True)
+    # Por defecto solo localhost y sin debug (el debugger de Werkzeug permite
+    # ejecutar codigo). Render usa gunicorn (render.yaml), no este bloque.
+    host = os.environ.get('STH_HOST', '127.0.0.1')
+    port = int(os.environ.get('STH_PORT', '8080'))
+    debug = os.environ.get('STH_DEBUG', '').lower() in ('1', 'true', 'si')
+    app.run(host=host, port=port, debug=debug)
